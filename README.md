@@ -130,15 +130,17 @@ chmod 600 .env.notify
 ./.venv/bin/python -m src.cli reset
 ```
 
-### 3. 本机常驻服务（macOS `LaunchAgent`）
-- **每日定时早报**：`~/Library/LaunchAgents/com.ndx100s1.morning.plist`（每周二至周六北京时间 `08:35` 自动运行 `daily --notify`）
-- **常驻 Web 看板**：`~/Library/LaunchAgents/com.ndx100s1.web.plist`（开机自启，访问 `http://127.0.0.1:8766`）
+### 3. 云端自动托管（GitHub Actions · 当前运行模式）
+- **定时工作流**：`.github/workflows/daily_morning_brief.yml`（每周二至周六北京时间 **`08:35`** 自动运行，亦可在 GitHub Actions 页面点击 `Run workflow` 手动触发）；
+- **自动闭环**：云端拉取最新美股收盘 → 更新 `$30,000` 模拟仓 → 推送飞书卡片与邮件 → 生成 Actions 页面可视化摘要 + 上传 HTML 早报附件 → 自动将更新后的 `data/` 提交回 `main` 分支；
+- **密钥管理**：飞书机器人与 163 邮箱凭据已加密存放于仓库 `Settings → Secrets and variables → Actions`，本机无需常驻任何后台服务。
 
-### 4. GitHub Actions 云端托管说明
-`src/notifier.py` 已优先从环境变量读取推送凭据，支持直接迁移至 GitHub Actions：
-- 在仓库 `Settings → Secrets and variables → Actions` 配置 `.env.notify.example` 中的环境变量；
-- 配置定时工作流（如 `cron: '35 0 * * 2-6'`）执行 `python -m src.cli daily --notify`，并将更新后的 `data/` 自动提交回仓库；
-- **注意**：启用云端定时后请停用本机 `com.ndx100s1.morning.plist`，避免重复推送与账本分叉。
+### 4. 按需本地查看 Web 看板（无需常驻）
+如需在本地浏览器看交互式 ECharts 看板，随时拉取云端最新账本后临时启动即可：
+```bash
+git pull
+./.venv/bin/python -m src.cli web --host 127.0.0.1 --port 8766
+```
 
 ---
 
