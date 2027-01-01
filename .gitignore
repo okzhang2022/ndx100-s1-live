@@ -13,6 +13,7 @@ __pycache__/
 # Runtime logs, generated briefs & temporary caches
 logs/
 reports/
+_site/
 data/ndx100_cache.json
 
 # OS junk

@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+from datetime import datetime, timezone, timedelta
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import mimetypes
 from pathlib import Path
+import shutil
 import threading
 from typing import Any
 from urllib.parse import urlparse
@@ -39,6 +41,7 @@ def build_dashboard_payload(root_dir: Path) -> dict[str, Any]:
 
     return {
         "bot_name": cfg["notify"].get("bot_name", "美股TOP4推荐"),
+        "exported_at_bj": datetime.now(timezone(timedelta(hours=8))).strftime("%Y-%m-%d %H:%M 北京时间"),
         "report": report,
         "nav_history": nav_rows,
         "trade_history": list(reversed(state.get("trade_history", []))),
@@ -51,6 +54,24 @@ def build_dashboard_payload(root_dir: Path) -> dict[str, Any]:
             "earnings_blackout_days": cfg["strategy"]["earnings_blackout_days"],
         },
     }
+
+
+def export_static_site(root_dir: Path, out_dir: Path) -> Path:
+    """Export a self-contained static site for GitHub Pages."""
+    payload = build_dashboard_payload(root_dir)
+    if out_dir.exists():
+        shutil.rmtree(out_dir)
+    (out_dir / "static").mkdir(parents=True, exist_ok=True)
+    (out_dir / "data").mkdir(parents=True, exist_ok=True)
+
+    shutil.copy2(root_dir / "static" / "index.html", out_dir / "index.html")
+    shutil.copy2(root_dir / "static" / "echarts.min.js", out_dir / "static" / "echarts.min.js")
+    (out_dir / "data" / "dashboard.json").write_text(
+        json.dumps(payload, ensure_ascii=False, indent=2),
+        encoding="utf-8",
+    )
+    (out_dir / ".nojekyll").write_text("", encoding="utf-8")
+    return out_dir
 
 
 def start_web_server(root_dir: Path, host: str = "127.0.0.1", port: int = 8766) -> None:

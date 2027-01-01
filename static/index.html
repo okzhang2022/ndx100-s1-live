@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>美股TOP4推荐 · 纳指100错峰S1看板</title>
-  <script src="/static/echarts.min.js"></script>
+  <script src="./static/echarts.min.js"></script>
   <style>
     :root {
       --bg: #f6f8fb;
@@ -165,6 +165,7 @@
         <span class="pill" id="guardPill">加载中...</span>
         <button class="btn primary" id="btnRefresh" onclick="refreshData()">立即刷新数据</button>
         <button class="btn feishu" id="btnNotify" onclick="pushNotify()">补推飞书卡片</button>
+        <a class="btn primary" id="btnActions" href="https://github.com/okzhang2022/ndx100-s1-live/actions/workflows/daily_morning_brief.yml" target="_blank" rel="noopener" style="display:none;text-decoration:none;">去 Actions 手动触发 ↗</a>
       </div>
     </div>
   </div>
@@ -292,8 +293,9 @@
       const sc = r.schedule;
 
       document.getElementById('botTitle').textContent = payload.bot_name || '美股TOP4推荐';
+      const updTxt = payload.exported_at_bj ? ` · 最近同步 ${payload.exported_at_bj}` : '';
       document.getElementById('asOfMeta').textContent =
-        `基准收盘日 ${r.trade_date} · 纳指100官方池 ${r.constituents_count} 只 · 全1倍正股零杠杆`;
+        `基准收盘日 ${r.trade_date} · 纳指100官方池 ${r.constituents_count} 只 · 全1倍正股零杠杆${updTxt}`;
 
       const pill = document.getElementById('guardPill');
       pill.textContent = `${g.status_label} · QQQ $${g.close}`;
@@ -459,8 +461,16 @@
       });
     }
 
+    const IS_LOCAL_SERVER = (location.hostname === '127.0.0.1' || location.hostname === 'localhost') && location.protocol.startsWith('http');
+
     async function loadDashboard() {
-      const res = await fetch('/api/dashboard');
+      if (!IS_LOCAL_SERVER) {
+        document.getElementById('btnRefresh').style.display = 'none';
+        document.getElementById('btnNotify').style.display = 'none';
+        document.getElementById('btnActions').style.display = 'inline-block';
+      }
+      const url = IS_LOCAL_SERVER ? './api/dashboard' : `./data/dashboard.json?t=${Date.now()}`;
+      const res = await fetch(url);
       const data = await res.json();
       if (data.error) { showToast('加载失败: ' + data.error); return; }
       render(data);

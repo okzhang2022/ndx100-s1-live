@@ -215,6 +215,13 @@ def build_feishu_card(report: dict[str, Any], bot_name: str = "美股TOP4推荐"
     elements.append({"tag": "hr"})
     elements.append({"tag": "div", "text": {"tag": "lark_md", "content": "\n".join(t_lines)}})
     elements.append({
+        "tag": "div",
+        "text": {
+            "tag": "lark_md",
+            "content": "🌐 [打开 24h 在线 Web 看板（净值曲线 & 动量图）](https://okzhang2022.github.io/ndx100-s1-live/)",
+        },
+    })
+    elements.append({
         "tag": "note",
         "elements": [{
             "tag": "plain_text",
@@ -271,7 +278,7 @@ def send_feishu_app_card(
     )
     msg_resp = json.loads(urllib.request.urlopen(msg_req, timeout=20).read().decode("utf-8"))
     if msg_resp.get("code") == 0:
-        return True, f"Feishu bot card sent to {receive_id_type}={receive_id[:12]}..."
+        return True, "Feishu bot card sent"
     return False, f"Feishu message error: {msg_resp}"
 
 
@@ -488,6 +495,7 @@ def render_html_brief(report: dict[str, Any], bot_name: str = "美股TOP4推荐"
     {blocked_html}
 
     <p style="margin-top:18px;font-size:12px;color:#94a3b8;text-align:center;">
+      🌐 <a href="https://okzhang2022.github.io/ndx100-s1-live/" style="color:#2563eb;text-decoration:none;font-weight:600;">打开 24h 在线 Web 看板（净值曲线 &amp; 动量图）</a><br>
       纪律提醒：全 1 倍正股零杠杆 · 严禁盘中临时加单 · 优先挂开盘集合竞价单 (MOO) 控滑点 · 仅供个人研究与对照记录
     </p>
   </div>
@@ -551,7 +559,7 @@ def send_all_notifications(
                 with smtplib.SMTP_SSL(creds["smtp_host"], port, context=ctx, timeout=20) as srv:
                     srv.login(creds["smtp_user"], creds["smtp_auth_code"])
                     srv.sendmail(creds["smtp_user"], [creds["mail_to"]], msg.as_string())
-                results.append(f"email: OK - sent to {creds['mail_to']}")
+                results.append("email: OK - sent")
                 any_ok = True
 
             elif ch == "pushplus":

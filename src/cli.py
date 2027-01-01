@@ -9,7 +9,7 @@ import sys
 
 from .engine import default_state, load_config, load_state, run_daily_cycle, save_state
 from .notifier import render_html_brief, send_all_notifications
-from .web_server import start_web_server
+from .web_server import export_static_site, start_web_server
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
 
@@ -114,6 +114,15 @@ def cmd_web(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_export_site(args: argparse.Namespace) -> int:
+    out_dir = Path(args.out)
+    if not out_dir.is_absolute():
+        out_dir = ROOT_DIR / out_dir
+    dest = export_static_site(ROOT_DIR, out_dir)
+    print(f"静态看板站点已导出至: {dest}")
+    return 0
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="NDX100-S1 每日自动早报与模拟盘工具")
     sub = parser.add_subparsers(dest="cmd", required=True)
@@ -135,6 +144,10 @@ def main() -> None:
     p_web.add_argument("--host", default="127.0.0.1", help="监听地址")
     p_web.add_argument("--port", type=int, default=8766, help="监听端口")
     p_web.set_defaults(func=cmd_web)
+
+    p_exp = sub.add_parser("export-site", help="导出静态看板站点（用于 GitHub Pages 部署）")
+    p_exp.add_argument("--out", default="_site", help="输出目录")
+    p_exp.set_defaults(func=cmd_export_site)
 
     args = parser.parse_args()
     sys.exit(args.func(args))

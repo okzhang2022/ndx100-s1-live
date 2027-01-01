@@ -1,4 +1,4 @@
-name: 美股TOP4推荐 · 每日自动早报与模拟仓
+name: 美股TOP4推荐 · 每日自动早报与在线看板
 
 on:
   schedule:
@@ -17,6 +17,8 @@ on:
 
 permissions:
   contents: write
+  pages: write
+  id-token: write
 
 concurrency:
   group: ndx100-s1-daily
@@ -63,6 +65,17 @@ jobs:
             python -m src.cli daily --notify
           fi
 
+      - name: Export static Web dashboard for GitHub Pages
+        run: python -m src.cli export-site --out _site
+
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload GitHub Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
       - name: Write GitHub Step Summary
         if: always()
         run: |
@@ -85,6 +98,7 @@ jobs:
           lines = [
               f"## 美股TOP4推荐 · 每日早报（{r['trade_date']}）",
               "",
+              "- **在线 Web 看板**：https://okzhang2022.github.io/ndx100-s1-live/",
               f"- **大盘防守**：{g['status_label']}（QQQ `${g['close']}` / MA50 `${g['ma50']}` / `{g['dist_ma50_pct']:+.1f}%`）",
               f"- **$30,000 自动模拟仓**：`${pf['total_equity']:,.2f}`（`{pf['cum_return_pct']:+.2f}%`）｜同期 QQQ `{pf['qqq_cum_return_pct']:+.2f}%`（超额 `{pf.get('alpha_vs_qqq_pct', 0.0):+.2f}%`）",
               f"- **换仓节奏**：T1={t1_s} ｜ T2={t2_s}",
@@ -129,3 +143,14 @@ jobs:
           else
             echo "No ledger changes to commit."
           fi
+
+  deploy-pages:
+    needs: daily-brief
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
