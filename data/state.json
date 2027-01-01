@@ -1,0 +1,71 @@
+{
+  "created_at": "2027-01-01T07:05:37.000775+00:00",
+  "initial_usd": 30000.0,
+  "strategy_ratio": 1.0,
+  "reserve_cash": 0.0,
+  "qqq_start_close": 662.52,
+  "last_trade_date": "2026-12-31",
+  "last_notified_trade_date": "2026-12-31",
+  "trading_day_count": 1,
+  "tranches": {
+    "T1": {
+      "cash": 15000.0,
+      "positions": {}
+    },
+    "T2": {
+      "cash": 15000.0,
+      "positions": {}
+    }
+  },
+  "pending_orders": [
+    {
+      "tranche": "T1",
+      "action": "BUY",
+      "symbol": "APP",
+      "name": "Applovin Corporation Class A Common Stock",
+      "shares": 7,
+      "ref_close": 493.24,
+      "est_usd": 3452.68,
+      "note": "",
+      "weight": 0.245,
+      "reason": "T1 双周换仓 · 纳指100动量第1名 (得分 +46.9%)"
+    },
+    {
+      "tranche": "T1",
+      "action": "BUY",
+      "symbol": "FTNT",
+      "name": "Fortinet, Inc. Common Stock",
+      "shares": 17,
+      "ref_close": 213.67,
+      "est_usd": 3632.39,
+      "note": "",
+      "weight": 0.245,
+      "reason": "T1 双周换仓 · 纳指100动量第2名 (得分 +28.1%)"
+    },
+    {
+      "tranche": "T1",
+      "action": "BUY",
+      "symbol": "PANW",
+      "name": "Palo Alto Networks, Inc. Common Stock",
+      "shares": 7,
+      "ref_close": 514.17,
+      "est_usd": 3599.19,
+      "note": "",
+      "weight": 0.245,
+      "reason": "T1 双周换仓 · 纳指100动量第3名 (得分 +24.8%)"
+    },
+    {
+      "tranche": "T1",
+      "action": "BUY",
+      "symbol": "CSCO",
+      "name": "Cisco Systems, Inc. Common Stock (DE)",
+      "shares": 27,
+      "ref_close": 134.31,
+      "est_usd": 3626.37,
+      "note": "",
+      "weight": 0.245,
+      "reason": "T1 双周换仓 · 纳指100动量第4名 (得分 +23.1%)"
+    }
+  ],
+  "trade_history": []
+}

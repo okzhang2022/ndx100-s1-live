@@ -1,0 +1,11 @@
+[project]
+name = "ndx100-s1-live"
+version = "1.0.0"
+description = "Self-contained Nasdaq-100 Staggered S1 (Top 4) Daily Signal, $30k Paper Portfolio & Feishu Morning Brief"
+requires-python = ">=3.11"
+dependencies = [
+    "numpy>=2.0",
+    "pandas>=2.2",
+    "pyyaml>=6.0",
+    "yfinance>=0.2.50",
+]

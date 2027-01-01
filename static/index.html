@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>美股TOP4推荐 · 纳指100错峰S1看板</title>
+  <script src="/static/echarts.min.js"></script>
+  <style>
+    :root {
+      --bg: #f6f8fb;
+      --surface: #ffffff;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #64748b;
+      --pos: #059669;
+      --pos-bg: #ecfdf5;
+      --neg: #dc2626;
+      --neg-bg: #fef2f2;
+      --warn: #d97706;
+      --warn-bg: #fffbeb;
+      --accent: #2563eb;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "SF Pro Text", "Microsoft YaHei", sans-serif;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.55;
+    }
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(255,255,255,0.92);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+    }
+    .topbar-inner {
+      max-width: 1260px;
+      margin: 0 auto;
+      padding: 12px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-logo {
+      width: 34px; height: 34px; border-radius: 9px;
+      background: linear-gradient(135deg, #059669, #2563eb);
+      color: #fff; font-weight: 800; font-size: 15px;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .brand h1 { margin: 0; font-size: 18px; letter-spacing: -0.02em; }
+    .brand .sub { font-size: 12px; color: var(--muted); }
+    .actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .pill {
+      padding: 5px 11px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
+      border: 1px solid var(--border); background: #f8fafc;
+    }
+    .pill.bull { background: var(--pos-bg); color: #065f46; border-color: #a7f3d0; }
+    .pill.warn { background: var(--warn-bg); color: #92400e; border-color: #fde68a; }
+    .pill.bear { background: var(--neg-bg); color: #991b1b; border-color: #fecaca; }
+    button.btn {
+      appearance: none; border: 1px solid var(--border); background: #fff; color: var(--text);
+      padding: 7px 13px; border-radius: 8px; font-size: 13px; font-weight: 600;
+      cursor: pointer; transition: all .15s;
+    }
+    button.btn:hover { background: #f1f5f9; }
+    button.btn.primary { background: #0f172a; color: #fff; border-color: #0f172a; }
+    button.btn.primary:hover { background: #1e293b; }
+    button.btn.feishu { background: #2563eb; color: #fff; border-color: #2563eb; }
+    button.btn.feishu:hover { background: #1d4ed8; }
+    button.btn:disabled { opacity: 0.55; cursor: not-allowed; }
+
+    .wrap { max-width: 1260px; margin: 0 auto; padding: 20px 20px 60px; }
+    .macro-bar {
+      background: #eff6ff; border: 1px solid #bfdbfe; color: #1e40af;
+      border-radius: 10px; padding: 10px 14px; font-size: 13px; margin-bottom: 16px;
+      display: none;
+    }
+    .kpi-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 14px; margin-bottom: 18px;
+    }
+    .kpi {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+      padding: 15px 18px; box-shadow: 0 1px 2px rgba(15,23,42,0.03);
+    }
+    .kpi .label { font-size: 12.5px; color: var(--muted); }
+    .kpi .val { font-size: 24px; font-weight: 700; margin: 4px 0 3px; letter-spacing: -0.02em; }
+    .kpi .meta { font-size: 12.5px; color: var(--muted); }
+    .pos { color: var(--pos); }
+    .neg { color: var(--neg); }
+
+    .card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+      padding: 18px 20px; margin-bottom: 18px; box-shadow: 0 1px 3px rgba(15,23,42,0.03);
+    }
+    .card-hd {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      margin-bottom: 12px; flex-wrap: wrap;
+    }
+    .card-hd h2 { margin: 0; font-size: 16px; display: flex; align-items: center; gap: 8px; }
+    .card-hd .hint { font-size: 12.5px; color: var(--muted); }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(460px, 1fr)); gap: 16px; }
+    .chart { width: 100%; height: 320px; }
+
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+    th, td { padding: 10px 10px; border-bottom: 1px solid var(--border); text-align: right; white-space: nowrap; }
+    th:first-child, td:first-child { text-align: left; white-space: normal; }
+    th { background: #f8fafc; color: #475569; font-size: 12.5px; font-weight: 600; }
+    .tag {
+      display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11.5px; font-weight: 700;
+    }
+    .tag.buy { background: #dcfce7; color: #166534; }
+    .tag.sell { background: #fee2e2; color: #991b1b; }
+    .tag.tr { background: #e2e8f0; color: #334155; margin-right: 4px; }
+    .tag.top4 { background: #dcfce7; color: #166534; margin-left: 4px; }
+    .empty-box {
+      background: #f8fafc; border: 1px dashed #cbd5e1; border-radius: 10px;
+      padding: 18px; text-align: center; color: var(--muted); font-size: 13.5px;
+    }
+    .blocked-box {
+      margin-top: 12px; padding: 10px 14px; border-radius: 9px; font-size: 12.5px;
+      background: var(--warn-bg); border: 1px solid #fde68a; color: #92400e; display: none;
+    }
+    .tabs { display: flex; gap: 6px; border-bottom: 1px solid var(--border); margin-bottom: 14px; }
+    .tab-btn {
+      background: none; border: none; border-bottom: 2px solid transparent;
+      padding: 8px 14px; font-size: 13.5px; font-weight: 600; color: var(--muted); cursor: pointer;
+    }
+    .tab-btn.active { color: var(--text); border-bottom-color: #2563eb; }
+    .tab-pane { display: none; }
+    .tab-pane.active { display: block; }
+    .rules-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+    .rule-item { background: #f8fafc; border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; font-size: 13px; }
+    .rule-item b { display: block; margin-bottom: 4px; font-size: 13.5px; }
+
+    .toast {
+      position: fixed; right: 20px; bottom: 20px; z-index: 50;
+      background: #0f172a; color: #fff; padding: 10px 16px; border-radius: 10px;
+      font-size: 13px; box-shadow: 0 8px 24px rgba(15,23,42,0.2);
+      opacity: 0; transform: translateY(10px); transition: all .2s; pointer-events: none;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+    @media (max-width: 600px) { .grid-2 { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-logo">T4</div>
+        <div>
+          <h1 id="botTitle">美股TOP4推荐</h1>
+          <div class="sub" id="asOfMeta">纳指 100 · 纯错峰 S1 · 全 1 倍正股零杠杆</div>
+        </div>
+      </div>
+      <div class="actions">
+        <span class="pill" id="guardPill">加载中...</span>
+        <button class="btn primary" id="btnRefresh" onclick="refreshData()">立即刷新数据</button>
+        <button class="btn feishu" id="btnNotify" onclick="pushNotify()">补推飞书卡片</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="wrap">
+    <div class="macro-bar" id="macroBar"></div>
+
+    <div class="kpi-grid">
+      <div class="kpi">
+        <div class="label">$30,000 自动模拟仓总资产</div>
+        <div class="val" id="kpiEq">—</div>
+        <div class="meta" id="kpiEqSub">—</div>
+      </div>
+      <div class="kpi">
+        <div class="label">相对纳指 (QQQ) 超额收益</div>
+        <div class="val" id="kpiAlpha">—</div>
+        <div class="meta" id="kpiAlphaSub">—</div>
+      </div>
+      <div class="kpi">
+        <div class="label">模拟仓风控体检</div>
+        <div class="val" id="kpiDd">—</div>
+        <div class="meta" id="kpiDdSub">—</div>
+      </div>
+      <div class="kpi">
+        <div class="label">T1 / T2 错峰换仓倒计时</div>
+        <div class="val" id="kpiSched" style="font-size:18px;margin-top:8px;">—</div>
+        <div class="meta" id="kpiSchedSub">—</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-hd">
+        <h2>📋 下一交易日开盘 MOO 操作清单</h2>
+        <span class="hint">策略严格当日收盘出信号、次日开盘集合竞价 (MOO) 执行，不盘中追单</span>
+      </div>
+      <div id="ordersBox"></div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-hd">
+          <h2>📈 $30,000 模拟仓净值 vs QQQ</h2>
+          <span class="hint">每日收盘自动追加记录</span>
+        </div>
+        <div id="chartNav" class="chart"></div>
+      </div>
+      <div class="card">
+        <div class="card-hd">
+          <h2>🏆 纳指 100 动量 Top 10 得分</h2>
+          <span class="hint">绿色为当前前 4 名入选区（已过滤高波与近期财报）</span>
+        </div>
+        <div id="chartTop10" class="chart"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-hd">
+        <h2>💼 模拟仓当前持仓 &amp; 20 日止损线安全垫</h2>
+        <span class="hint">连续 2 天收盘跌破 20 日线次日开盘无条件止损</span>
+      </div>
+      <div id="holdingsBox"></div>
+    </div>
+
+    <div class="card">
+      <div class="tabs">
+        <button class="tab-btn active" onclick="switchTab('tabRank', this)">纳指 100 动量前 10 明细</button>
+        <button class="tab-btn" onclick="switchTab('tabTrades', this)">模拟仓历史交割单 (<span id="tradeCnt">0</span>)</button>
+        <button class="tab-btn" onclick="switchTab('tabRules', this)">策略 5 条铁律</button>
+      </div>
+      <div id="tabRank" class="tab-pane active">
+        <div class="table-wrap" id="rankTableBox"></div>
+        <div class="blocked-box" id="blockedBox"></div>
+      </div>
+      <div id="tabTrades" class="tab-pane">
+        <div class="table-wrap" id="tradesTableBox"></div>
+      </div>
+      <div id="tabRules" class="tab-pane">
+        <div class="rules-list">
+          <div class="rule-item"><b>1. 客观大池·零人工挑熟股</b>每周自动同步官方最新纳指 100 成分股，彻底消除熟悉偏误和事后挑股。</div>
+          <div class="rule-item"><b>2. 纯错峰双梯队（T1 + T2）</b>$30,000 平分两半（各 $15,000），各每 10 个交易日换仓一次、错开 5 个交易日（每周刷新一半），消除日期运气。</div>
+          <div class="rule-item"><b>3. Top 4 分散 · 全 1 倍正股零杠杆</b>每梯队买综合动量（20日+60日均分）前 4 名，单笔约 $3,675（12.25%），永不碰 2x/3x ETF、绝不融资。</div>
+          <div class="rule-item"><b>4. 三道自动防雷网</b>日均成交额 ≥ $5,000 万、20日年化波动率 ≤ 100%（拦截极端妖股）、未来 3 天内发财报不开新仓。</div>
+          <div class="rule-item"><b>5. 两道硬刹车止损</b>个股连破 20 日线 2 天止损；QQQ 连破 50 日线 2 天全清仓转超短美债 SGOV 吃息，连站回 2 天恢复做多。</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    let navChart = null;
+    let topChart = null;
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), 3200);
+    }
+
+    function fmtUsd(v) {
+      return '$' + Number(v || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+    function fmtUsd0(v) {
+      return '$' + Math.round(Number(v || 0)).toLocaleString('en-US');
+    }
+    function fmtPct(v) {
+      const n = Number(v || 0);
+      return (n > 0 ? '+' : '') + n.toFixed(2) + '%';
+    }
+    function clsPct(v) { return Number(v || 0) >= 0 ? 'pos' : 'neg'; }
+
+    function switchTab(id, btn) {
+      document.querySelectorAll('.tab-pane').forEach(el => el.classList.remove('active'));
+      document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+      document.getElementById(id).classList.add('active');
+      btn.classList.add('active');
+    }
+
+    function render(payload) {
+      const r = payload.report;
+      const g = r.qqq_guard;
+      const pf = r.portfolio;
+      const sc = r.schedule;
+
+      document.getElementById('botTitle').textContent = payload.bot_name || '美股TOP4推荐';
+      document.getElementById('asOfMeta').textContent =
+        `基准收盘日 ${r.trade_date} · 纳指100官方池 ${r.constituents_count} 只 · 全1倍正股零杠杆`;
+
+      const pill = document.getElementById('guardPill');
+      pill.textContent = `${g.status_label} · QQQ $${g.close}`;
+      pill.className = 'pill ' + (!g.is_bull ? 'bear' : (g.below_ma50_streak > 0 ? 'warn' : 'bull'));
+
+      const macroBar = document.getElementById('macroBar');
+      if (r.macro_events && r.macro_events.length) {
+        macroBar.style.display = 'block';
+        macroBar.innerHTML = '📅 <b>未来两周美国宏观日程提醒</b>（仅提示、不改变策略规则）：' +
+          r.macro_events.slice(0, 3).map(m => `<b>${m.date} ${m.name}</b>(余${m.days_away}天)`).join(' ｜ ');
+      } else {
+        macroBar.style.display = 'none';
+      }
+
+      const eqEl = document.getElementById('kpiEq');
+      eqEl.textContent = fmtUsd(pf.total_equity);
+      eqEl.className = 'val ' + clsPct(pf.cum_return_pct);
+      document.getElementById('kpiEqSub').textContent =
+        `累计 ${fmtPct(pf.cum_return_pct)} · 现金 ${fmtUsd0(pf.total_cash)} (T1 ${fmtUsd0(pf.t1_equity)} / T2 ${fmtUsd0(pf.t2_equity)})`;
+
+      const alEl = document.getElementById('kpiAlpha');
+      alEl.textContent = fmtPct(pf.alpha_vs_qqq_pct);
+      alEl.className = 'val ' + clsPct(pf.alpha_vs_qqq_pct);
+      document.getElementById('kpiAlphaSub').textContent =
+        `同期 QQQ ${fmtPct(pf.qqq_cum_return_pct)} (基准 ${fmtUsd(pf.qqq_bench_equity)})`;
+
+      document.getElementById('kpiDd').textContent = `最大回撤 ${Number(pf.max_drawdown_pct || 0).toFixed(1)}%`;
+      document.getElementById('kpiDdSub').textContent = pf.closed_trades > 0
+        ? `已平仓 ${pf.closed_trades} 笔 · 胜率 ${pf.win_rate_pct}% · 已实现 ${fmtUsd0(pf.realized_pnl_usd)}`
+        : '模拟仓刚起跑，待首笔平仓后统计胜率';
+
+      const t1s = sc.t1_is_rebal ? 'T1 今日换仓' : `T1 余 ${sc.t1_days_left} 天`;
+      const t2s = sc.t2_is_rebal ? 'T2 今日换仓' : `T2 余 ${sc.t2_days_left} 天`;
+      document.getElementById('kpiSched').textContent = `${t1s} ｜ ${t2s}`;
+      document.getElementById('kpiSchedSub').textContent =
+        `QQQ MA50 $${g.ma50}（偏离 ${g.dist_ma50_pct >= 0 ? '+' : ''}${g.dist_ma50_pct}%）`;
+
+      // Orders
+      const ordersBox = document.getElementById('ordersBox');
+      if (r.next_orders && r.next_orders.length) {
+        const rows = r.next_orders.map(o => `
+          <tr>
+            <td><span class="tag tr">${o.tranche}</span><span class="tag ${o.action === 'BUY' ? 'buy' : 'sell'}">${o.action === 'BUY' ? '买入 MOO' : '卖出 MOO'}</span></td>
+            <td><b>${o.symbol}</b><div style="font-size:12px;color:#64748b">${(o.name || '').slice(0, 32)}</div></td>
+            <td>$${Number(o.ref_close).toFixed(2)}</td>
+            <td><b>${o.shares > 0 ? o.shares + ' 股' : o.note}</b><div style="font-size:12px;color:#64748b">约 ${fmtUsd0(o.est_usd)}</div></td>
+            <td style="text-align:left;white-space:normal;color:#334155">${o.reason}</td>
+          </tr>
+        `).join('');
+        ordersBox.innerHTML = `<div class="table-wrap"><table>
+          <thead><tr><th>梯队 / 动作</th><th>股票</th><th>昨收参考</th><th>建议股数 ($3万口径)</th><th style="text-align:left">触发理由</th></tr></thead>
+          <tbody>${rows}</tbody></table></div>`;
+      } else {
+        ordersBox.innerHTML = `<div class="empty-box">${
+          g.is_bull ? '🟢 今日无止损且非换仓日，<b>明日开盘无需操作</b>，安心持有即可。' : '🛡️ QQQ 处于 50 日线防守空仓期，<b>不开新仓</b>，资金停泊 SGOV 吃息。'
+        }</div>`;
+      }
+
+      // Holdings
+      const hBox = document.getElementById('holdingsBox');
+      if (r.holdings && r.holdings.length) {
+        const hRows = r.holdings.map(h => `
+          <tr>
+            <td><span class="tag tr">${h.tranche}</span><b>${h.symbol}</b></td>
+            <td>${h.shares} 股</td>
+            <td>$${Number(h.avg_cost).toFixed(2)} / $${Number(h.close).toFixed(2)}</td>
+            <td class="${clsPct(h.unrl_pct)}"><b>${fmtPct(h.unrl_pct)}</b> (${h.unrl_usd >= 0 ? '+' : ''}${fmtUsd0(h.unrl_usd)})</td>
+            <td>$${Number(h.ma20).toFixed(2)} <span class="${clsPct(h.dist_ma20_pct)}">(${h.dist_ma20_pct >= 0 ? '+' : ''}${h.dist_ma20_pct}%)</span>${h.streak_below_ma20 > 0 ? ` <b class="neg">破线第${h.streak_below_ma20}天</b>` : ''}</td>
+            <td>${h.entry_date}</td>
+          </tr>
+        `).join('');
+        hBox.innerHTML = `<div class="table-wrap"><table>
+          <thead><tr><th>梯队 / 代码</th><th>股数</th><th>成本 / 现价</th><th>浮盈亏</th><th>20日止损线(距离)</th><th>建仓日</th></tr></thead>
+          <tbody>${hRows}</tbody></table></div>`;
+      } else {
+        hBox.innerHTML = `<div class="empty-box">当前模拟仓空仓待命（$30,000 现金；${r.next_orders && r.next_orders.length ? '已生成下一交易日开盘建仓清单' : '等待信号'}）。</div>`;
+      }
+
+      // Top 10 table
+      const tRows = (r.top10_ranked || []).map((c, idx) => `
+        <tr style="${idx < 4 ? 'background:#f0fdf4' : ''}">
+          <td><b>#${idx + 1} ${c.symbol}</b>${idx < 4 ? '<span class="tag top4">TOP4</span>' : ''}<div style="font-size:12px;color:#64748b">${(c.name || '').slice(0, 30)}</div></td>
+          <td>$${Number(c.close).toFixed(2)} <span class="${clsPct(c.daily_chg_pct)}">(${c.daily_chg_pct >= 0 ? '+' : ''}${c.daily_chg_pct}%)</span></td>
+          <td class="pos"><b>${c.score >= 0 ? '+' : ''}${c.score}%</b></td>
+          <td>${c.ret20_pct >= 0 ? '+' : ''}${c.ret20_pct}% / ${c.ret60_pct >= 0 ? '+' : ''}${c.ret60_pct}%</td>
+          <td>${Math.round(c.hv20_pct || 0)}%</td>
+          <td>${c.next_earnings ? `${c.next_earnings} (余${c.days_to_earnings}天)` : '暂无近期'}</td>
+        </tr>
+      `).join('');
+      document.getElementById('rankTableBox').innerHTML = `<table>
+        <thead><tr><th>排名 / 代码</th><th>收盘(日涨跌)</th><th>综合动量</th><th>20日 / 60日</th><th>HV20波动率</th><th>下次财报</th></tr></thead>
+        <tbody>${tRows}</tbody></table>`;
+
+      const blk = [];
+      if (r.earnings_blocked && r.earnings_blocked.length)
+        blk.push('<b>财报护栏跳过（3天内发财报）：</b>' + r.earnings_blocked.map(x => `${x.symbol}(${x.next_earnings})`).join('、'));
+      if (r.hv_blocked && r.hv_blocked.length)
+        blk.push('<b>妖股限速拦截（HV20 &gt; 100%）：</b>' + r.hv_blocked.map(x => `${x.symbol}(HV=${Math.round(x.hv20_pct)}%)`).join('、'));
+      const blkEl = document.getElementById('blockedBox');
+      if (blk.length) { blkEl.style.display = 'block'; blkEl.innerHTML = blk.join('<br>'); }
+      else { blkEl.style.display = 'none'; }
+
+      // Trade history
+      const trades = payload.trade_history || [];
+      document.getElementById('tradeCnt').textContent = trades.length;
+      if (trades.length) {
+        const trRows = trades.map(t => `
+          <tr>
+            <td>${t.trade_date}</td>
+            <td><span class="tag tr">${t.tranche}</span><span class="tag ${t.action === 'BUY' ? 'buy' : 'sell'}">${t.action}</span></td>
+            <td><b>${t.symbol}</b></td>
+            <td>${t.shares} 股</td>
+            <td>$${Number(t.price).toFixed(2)}</td>
+            <td>$${Number(t.fee_usd).toFixed(2)}</td>
+            <td class="${t.net_pnl_usd != null ? clsPct(t.net_pnl_usd) : ''}">${t.net_pnl_usd != null ? `${t.net_pnl_usd >= 0 ? '+' : ''}${fmtUsd(t.net_pnl_usd)} (${fmtPct(t.net_pnl_pct)})` : '—'}</td>
+            <td style="text-align:left;white-space:normal">${t.reason}</td>
+          </tr>
+        `).join('');
+        document.getElementById('tradesTableBox').innerHTML = `<table>
+          <thead><tr><th>成交日</th><th>梯队/方向</th><th>代码</th><th>股数</th><th>开盘成交价</th><th>费用</th><th>已实现净盈亏</th><th style="text-align:left">原因</th></tr></thead>
+          <tbody>${trRows}</tbody></table>`;
+      } else {
+        document.getElementById('tradesTableBox').innerHTML = '<div class="empty-box">暂无已成交记录（下一美股交易日开盘将自动成交首批 T1 挂单）。</div>';
+      }
+
+      // ECharts 1: NAV vs QQQ
+      if (!navChart) navChart = echarts.init(document.getElementById('chartNav'));
+      const nav = payload.nav_history || [];
+      navChart.setOption({
+        tooltip: { trigger: 'axis' },
+        legend: { top: 0, left: 0 },
+        grid: { left: 62, right: 18, top: 38, bottom: 28 },
+        xAxis: { type: 'category', data: nav.map(x => x.trade_date) },
+        yAxis: { type: 'value', scale: true, axisLabel: { formatter: v => '$' + Number(v).toLocaleString() } },
+        series: [
+          { name: '$3万模拟仓', type: 'line', smooth: true, symbolSize: 7, lineStyle: { width: 2.5, color: '#059669' }, itemStyle: { color: '#059669' }, data: nav.map(x => x.total_equity) },
+          { name: '同期QQQ基准', type: 'line', smooth: true, symbolSize: 5, lineStyle: { width: 2, type: 'dashed', color: '#64748b' }, itemStyle: { color: '#64748b' }, data: nav.map(x => x.qqq_bench_equity) }
+        ]
+      });
+
+      // ECharts 2: Top 10 momentum bar
+      if (!topChart) topChart = echarts.init(document.getElementById('chartTop10'));
+      const t10 = (r.top10_ranked || []).slice().reverse();
+      topChart.setOption({
+        tooltip: {
+          trigger: 'axis', axisPointer: { type: 'shadow' },
+          formatter: ps => {
+            const c = t10[ps[0].dataIndex];
+            return `<b>${c.symbol}</b><br>综合动量: ${c.score >= 0 ? '+' : ''}${c.score}%<br>20日: ${c.ret20_pct >= 0 ? '+' : ''}${c.ret20_pct}% · 60日: ${c.ret60_pct >= 0 ? '+' : ''}${c.ret60_pct}%<br>HV20: ${Math.round(c.hv20_pct)}% · 收盘 $${c.close}`;
+          }
+        },
+        grid: { left: 58, right: 42, top: 14, bottom: 26 },
+        xAxis: { type: 'value', axisLabel: { formatter: v => v + '%' } },
+        yAxis: { type: 'category', data: t10.map(x => x.symbol) },
+        series: [{
+          type: 'bar', barWidth: 16,
+          data: t10.map((x, i) => ({
+            value: x.score,
+            itemStyle: { color: (t10.length - i <= 4) ? '#059669' : '#94a3b8', borderRadius: [0, 4, 4, 0] }
+          })),
+          label: { show: true, position: 'right', formatter: p => (p.value >= 0 ? '+' : '') + p.value.toFixed(1) + '%', fontSize: 11 }
+        }]
+      });
+    }
+
+    async function loadDashboard() {
+      const res = await fetch('/api/dashboard');
+      const data = await res.json();
+      if (data.error) { showToast('加载失败: ' + data.error); return; }
+      render(data);
+    }
+
+    async function refreshData() {
+      const btn = document.getElementById('btnRefresh');
+      btn.disabled = true; btn.textContent = '拉取行情中...';
+      try {
+        const res = await fetch('/api/refresh', { method: 'POST' });
+        const j = await res.json();
+        if (j.ok) { render(j.data); showToast('数据已刷新至最新美股收盘'); }
+        else showToast('刷新失败: ' + (j.message || '未知错误'));
+      } finally { btn.disabled = false; btn.textContent = '立即刷新数据'; }
+    }
+
+    async function pushNotify() {
+      const btn = document.getElementById('btnNotify');
+      btn.disabled = true; btn.textContent = '推送中...';
+      try {
+        const res = await fetch('/api/notify', { method: 'POST' });
+        const j = await res.json();
+        showToast(j.ok ? '已推送至飞书与邮箱' : ('推送失败: ' + (j.message || (j.details || []).join('; '))));
+      } finally { btn.disabled = false; btn.textContent = '补推飞书卡片'; }
+    }
+
+    window.addEventListener('resize', () => { navChart && navChart.resize(); topChart && topChart.resize(); });
+    loadDashboard();
+  </script>
+</body>
+</html>

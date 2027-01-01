@@ -1,0 +1,19 @@
+# Secrets & local environment
+.env
+.env.*
+!.env.notify.example
+
+# Python virtualenv & caches
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+
+# Runtime logs, generated briefs & temporary caches
+logs/
+reports/
+data/ndx100_cache.json
+
+# OS junk
+.DS_Store

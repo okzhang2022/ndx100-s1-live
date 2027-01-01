@@ -1,0 +1,2 @@
+trade_date,total_equity,t1_equity,t2_equity,cash,cum_return_pct,qqq_close,qqq_bench_equity,qqq_cum_return_pct,is_bull,positions_count
+2026-12-31,30000.0,15000.0,15000.0,30000.0,0.0,662.52,30000.0,0.0,True,0

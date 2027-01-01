@@ -1,0 +1,33 @@
+# 美股TOP4推荐（NDX100-S1）每日自动早报与 $30,000 实操账本配置
+# 策略内核：官方纳指100现行成分股 · 纯错峰双梯队(T1/T2) · Top4 · QQQ 2日MA50防守 · HV20<=100% · 全1倍正股零杠杆
+
+portfolio:
+  # 实操起始资金（USD），平分给 T1($15,000) 与 T2($15,000) 两批错峰轮动
+  initial_usd: 30000.0
+  # 策略仓位比例（1.0 = 100% 满仓策略；空仓防守期建议把闲钱转入 SGOV）
+  strategy_ratio: 1.0
+  sgov_symbol: "SGOV"
+  # 手续费+滑点估算（单边 bps，8 = 0.08%）
+  fee_bps: 8.0
+
+strategy:
+  top_n: 4                       # 每个梯队持有最强 4 只（单笔约 $3,675，占总资金 12.25%）
+  rebalance_interval_days: 10    # 每个梯队每 10 个交易日换仓一次
+  stagger_offset_days: 5         # T1 与 T2 错开 5 个交易日（= 每周刷新一半资金）
+  stock_stop_ma: 20              # 个股连续 2 日收盘跌破 20 日线止损
+  stock_stop_confirm_days: 2
+  market_guard_symbol: "QQQ"     # 大盘防守开关：QQQ 连续 2 日跌破/站回 50 日线
+  market_guard_ma: 50
+  market_guard_confirm_days: 2
+  min_dollar_vol_20d: 50000000.0 # 日均成交额下限 $5,000 万
+  max_hv20_pct: 100.0            # 妖股限速：20 日年化波动率 > 100% 不买
+  earnings_blackout_days: 3      # 未来 3 个自然日内（约 2 个交易日）发财报不开新仓
+
+notify:
+  bot_name: "美股TOP4推荐"
+  # 推送通道：留空则自动启用已配置的通道（配好飞书 Webhook 后自动推飞书卡片；只想发飞书可填 "feishu"）
+  channels: ""
+  # 仅读取本目录独立的 .env.notify，完全不依赖任何外部项目
+  fallback_env_file: ""
+  # 仅在美股最近交易日有更新时发送（避免节假日重复骚扰）
+  dedupe_by_trade_date: true
