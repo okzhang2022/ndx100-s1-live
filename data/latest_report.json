@@ -308,7 +308,7 @@
       "code": "NFP",
       "name": "美国非农就业数据",
       "date": "2027-01-08",
-      "days_away": 7,
+      "days_away": 6,
       "time_hint": "当晚20:30/21:30(北京)",
       "severity": "info"
     },
@@ -316,10 +316,10 @@
       "code": "CPI",
       "name": "美国 CPI 通胀数据",
       "date": "2027-01-13",
-      "days_away": 12,
+      "days_away": 11,
       "time_hint": "当晚20:30/21:30(北京)",
       "severity": "info"
     }
   ],
-  "generated_at": "2027-01-01T08:04:18.218127+00:00"
+  "generated_at": "2027-01-02T06:59:59.012229+00:00"
 }
